@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	controllerutils "github.com/rinswind/deployment-handlers/internal/controller"
+	controllerutils "github.com/rinswind/deployment-operator-handlers/internal/controller"
 	deploymentsv1alpha1 "github.com/rinswind/deployment-operator/api/v1alpha1"
 	"github.com/rinswind/deployment-operator/handler/util"
 )
