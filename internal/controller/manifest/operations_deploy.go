@@ -44,17 +44,17 @@ func (m *ManifestOperations) Deploy(ctx context.Context) (*controller.OperationR
 		gvk := obj.GroupVersionKind()
 		resourceClient, err := m.getResourceInterfaceForGVK(gvk, obj.GetNamespace())
 		if err != nil {
-			// REST mapper resolution failure - treat as permanent error
 			log.Error(err, "Failed to resolve resource")
-			return m.errorResult(ctx, err)
+			return nil, err
 		}
 
 		// Apply using server-side apply
 		log.Info("Applying manifest")
 		_, err = resourceClient.Apply(ctx, obj.GetName(), obj, applyOptions(fieldManager))
 		if err != nil {
-			// Kubernetes API I/O error - return for retry
-			return nil, fmt.Errorf("failed to apply manifest %s %s/%s: %w", gvk.String(), obj.GetNamespace(), obj.GetName(), err)
+			err = fmt.Errorf("failed to apply manifest %s %s/%s: %w", gvk.String(), obj.GetNamespace(), obj.GetName(), err)
+			log.Error(err, "Apply failed")
+			return nil, err
 		}
 
 		// Record applied resource reference
@@ -71,7 +71,10 @@ func (m *ManifestOperations) Deploy(ctx context.Context) (*controller.OperationR
 	log.Info("All manifests applied successfully", "appliedCount", len(m.status.AppliedResources))
 
 	// Return pending - need to check status separately
-	return m.pendingResult(ctx)
+	return &controller.OperationResult{
+		UpdatedStatus: m.marshalStatus(ctx),
+		Success:       false,
+	}, nil
 }
 
 // CheckDeployment verifies the readiness of all applied resources using kstatus.
@@ -82,7 +85,10 @@ func (m *ManifestOperations) CheckDeployment(ctx context.Context) (*controller.O
 	// If no resources were applied, consider it ready (edge case)
 	if len(m.status.AppliedResources) == 0 {
 		log.Info("No applied resources to check, considering ready")
-		return m.successResult(ctx)
+		return &controller.OperationResult{
+			UpdatedStatus: m.marshalStatus(ctx),
+			Success:       true,
+		}, nil
 	}
 
 	// Check status of each applied resource
@@ -99,16 +105,16 @@ func (m *ManifestOperations) CheckDeployment(ctx context.Context) (*controller.O
 		// Get properly scoped resource interface
 		resourceClient, err := m.getResourceInterface(ref)
 		if err != nil {
-			// REST mapper resolution failure - treat as permanent error
 			log.Error(err, "Failed to resolve resource")
-			return m.errorResult(ctx, err)
+			return nil, err
 		}
 
 		// Get current resource from API server
 		obj, err := resourceClient.Get(ctx, ref.Name, getOptions())
 		if err != nil {
-			// Kubernetes API I/O error - return for retry
-			return nil, fmt.Errorf("failed to get resource %s %s/%s: %w", ref.Kind, ref.Namespace, ref.Name, err)
+			err = fmt.Errorf("resource disappeared: %w", err)
+			log.Error(err, "Resource not found")
+			return nil, err
 		}
 
 		// Compute status using kstatus
@@ -138,19 +144,19 @@ func (m *ManifestOperations) CheckDeployment(ctx context.Context) (*controller.O
 			// Resource has failed
 			err := resourceErrorf(ref, "failed: %s", statusResult.Message)
 			log.Error(err, "Resource failed")
-			return m.errorResult(ctx, err)
+			return nil, err
 
 		case status.TerminatingStatus:
 			// Resource is being deleted (unexpected during deployment)
 			err := resourceErrorf(ref, "is terminating")
 			log.Error(err, "Resource terminating")
-			return m.errorResult(ctx, err)
+			return nil, err
 
 		case status.NotFoundStatus:
 			// Resource disappeared
 			err := resourceErrorf(ref, "not found")
 			log.Error(err, "Resource disappeared")
-			return m.errorResult(ctx, err)
+			return nil, err
 
 		default:
 			// Unknown status
@@ -161,9 +167,15 @@ func (m *ManifestOperations) CheckDeployment(ctx context.Context) (*controller.O
 
 	if allReady {
 		log.Info("All resources are ready")
-		return m.successResult(ctx)
+		return &controller.OperationResult{
+			UpdatedStatus: m.marshalStatus(ctx),
+			Success:       true,
+		}, nil
 	}
 
 	log.Info("Some resources not ready yet")
-	return m.pendingResult(ctx)
+	return &controller.OperationResult{
+		UpdatedStatus: m.marshalStatus(ctx),
+		Success:       false,
+	}, nil
 }

@@ -19,7 +19,10 @@ func (m *ManifestOperations) Delete(ctx context.Context) (*controller.OperationR
 	// If no resources were applied, consider it complete
 	if len(m.status.AppliedResources) == 0 {
 		log.Info("No applied resources to delete")
-		return m.successResult(ctx)
+		return &controller.OperationResult{
+			UpdatedStatus: m.marshalStatus(ctx),
+			Success:       true,
+		}, nil
 	}
 
 	// Delete resources in reverse order (helps with dependencies)
@@ -60,7 +63,10 @@ func (m *ManifestOperations) Delete(ctx context.Context) (*controller.OperationR
 
 	// Return success immediately - deletion is complete
 	// (Kubernetes handles finalizers and cascading deletion)
-	return m.successResult(ctx)
+	return &controller.OperationResult{
+		UpdatedStatus: m.marshalStatus(ctx),
+		Success:       true,
+	}, nil
 }
 
 // CheckDeletion verifies that all resources have been deleted.
@@ -73,7 +79,10 @@ func (m *ManifestOperations) CheckDeletion(ctx context.Context) (*controller.Ope
 	// If no resources were applied, consider it complete
 	if len(m.status.AppliedResources) == 0 {
 		log.Info("No applied resources, deletion complete")
-		return m.successResult(ctx)
+		return &controller.OperationResult{
+			UpdatedStatus: m.marshalStatus(ctx),
+			Success:       true,
+		}, nil
 	}
 
 	// Check if any resources still exist
@@ -114,9 +123,15 @@ func (m *ManifestOperations) CheckDeletion(ctx context.Context) (*controller.Ope
 
 	if anyExist {
 		log.Info("Some resources still exist, waiting for deletion")
-		return m.pendingResult(ctx)
+		return &controller.OperationResult{
+			UpdatedStatus: m.marshalStatus(ctx),
+			Success:       false,
+		}, nil
 	}
 
 	log.Info("All resources deleted")
-	return m.successResult(ctx)
+	return &controller.OperationResult{
+		UpdatedStatus: m.marshalStatus(ctx),
+		Success:       true,
+	}, nil
 }

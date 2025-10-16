@@ -32,7 +32,7 @@ func NewComponentReconciler() *ComponentReconciler {
 	config.DefaultRequeue = 30 * time.Second
 	config.StatusCheckRequeue = 30 * time.Second
 
-	return &ComponentReconciler{controller.NewComponentReconciler(factory, config)}
+	return &ComponentReconciler{controller.NewComponentReconciler(factory, isTransientError, config)}
 }
 
 // SetupWithManager sets up the controller with the Manager.

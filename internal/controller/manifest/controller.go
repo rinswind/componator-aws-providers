@@ -5,6 +5,8 @@ package manifest
 
 import (
 	"github.com/rinswind/deployment-operator/componentkit/controller"
+	"github.com/rinswind/deployment-operator/componentkit/util"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/client-go/dynamic"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
@@ -25,21 +27,13 @@ type ComponentReconciler struct {
 }
 
 // NewComponentReconciler creates a new Manifest Component controller with the generic base using factory pattern.
-// The dynamic client and REST mapper are extracted from the manager for applying arbitrary Kubernetes resources.
-func NewComponentReconciler(mgr ctrl.Manager) (*ComponentReconciler, error) {
-	// Create dynamic client from manager config for arbitrary resource support
-	dynamicClient, err := dynamic.NewForConfig(mgr.GetConfig())
-	if err != nil {
-		return nil, err
-	}
-
-	// Get REST mapper from manager for GVK to GVR conversion
-	restMapper := mgr.GetRESTMapper()
-
-	operationsFactory := NewManifestOperationsFactory(dynamicClient, restMapper)
+// The dynamicClient is used for applying arbitrary Kubernetes resources.
+// The mapper is used for GVK to GVR conversion.
+func NewComponentReconciler(dynamicClient dynamic.Interface, mapper meta.RESTMapper) *ComponentReconciler {
+	operationsFactory := NewManifestOperationsFactory(dynamicClient, mapper)
 	config := controller.DefaultComponentReconcilerConfig("manifest")
 
-	return &ComponentReconciler{controller.NewComponentReconciler(operationsFactory, config)}, nil
+	return &ComponentReconciler{controller.NewComponentReconciler(operationsFactory, util.IsTransientK8SError, config)}
 }
 
 // SetupWithManager sets up the controller with the Manager.

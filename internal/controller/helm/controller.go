@@ -4,6 +4,7 @@
 package helm
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/rinswind/deployment-operator-handlers/internal/controller/helm/sources/composite"
@@ -13,6 +14,17 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
+
+// isTransientError classifies all Helm errors as transient.
+//
+// Unlike RDS and Manifest handlers, Helm treats ALL errors as transient because the Helm SDK
+// abstracts away error details making reliable classification impractical. Helm operations involve
+// multiple layers (chart sources, file I/O, Helm actions, Kubernetes API) with errors wrapped by
+// the SDK. Conservative approach: retry all errors rather than risk marking transient issues permanent.
+func isTransientError(err error, handlerStatus json.RawMessage) bool {
+	// All errors are transient for Helm operations
+	return err != nil
+}
 
 const (
 	// Configuration values for Helm chart source
@@ -67,11 +79,12 @@ func NewComponentReconciler(k8sClient client.Client) (*ComponentReconciler, erro
 
 	config := controller.DefaultComponentReconcilerConfig("helm")
 
-	return &ComponentReconciler{controller.NewComponentReconciler(operationsFactory, config)}, nil
+	return &ComponentReconciler{controller.NewComponentReconciler(operationsFactory, isTransientError, config)}, nil
 }
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *ComponentReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	return r.ComponentReconciler.NewDefaultController(mgr).
+	return r.ComponentReconciler.
+		NewDefaultController(mgr).
 		Complete(r.ComponentReconciler)
 }

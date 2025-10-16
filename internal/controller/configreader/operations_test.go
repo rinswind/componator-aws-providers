@@ -192,11 +192,9 @@ var _ = Describe("Operations Integration", func() {
 
 			// Execute Deploy
 			result, err := operations.Deploy(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(result).NotTo(BeNil())
-			Expect(result.Success).To(BeFalse())
-			Expect(result.OperationError).To(HaveOccurred())
-			Expect(result.OperationError.Error()).To(ContainSubstring("failed to read ConfigMap"))
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("failed to read ConfigMap"))
+			Expect(result).To(BeNil())
 		})
 
 		It("should fail when ConfigMap key does not exist", func() {
@@ -232,11 +230,10 @@ var _ = Describe("Operations Integration", func() {
 
 			// Execute Deploy
 			result, err := operations.Deploy(ctx)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(result.Success).To(BeFalse())
-			Expect(result.OperationError).To(HaveOccurred())
-			Expect(result.OperationError.Error()).To(ContainSubstring("key \"missingKey\" not found"))
-			Expect(result.OperationError.Error()).To(ContainSubstring("available keys"))
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("key \"missingKey\" not found"))
+			Expect(err.Error()).To(ContainSubstring("available keys"))
+			Expect(result).To(BeNil())
 		})
 
 		It("should serialize status to JSON correctly", func() {

@@ -117,49 +117,6 @@ func NewRdsOperationsConfig() controller.ComponentReconcilerConfig {
 
 // Helper methods for RDS operations
 
-// successResult creates an OperationResult for successful operations
-func (r *RdsOperations) successResult() (*controller.OperationResult, error) {
-	updatedStatus, _ := json.Marshal(r.status)
-	return &controller.OperationResult{
-		UpdatedStatus: updatedStatus,
-		Success:       true,
-	}, nil
-}
-
-// pendingResult creates an OperationResult for operations still in progress
-func (r *RdsOperations) pendingResult() (*controller.OperationResult, error) {
-	updatedStatus, _ := json.Marshal(r.status)
-	return &controller.OperationResult{
-		UpdatedStatus: updatedStatus,
-		Success:       false,
-	}, nil
-}
-
-// errorResult creates a standardized error response for RDS operations
-func (r *RdsOperations) errorResult(ctx context.Context, message string, err error) (*controller.OperationResult, error) {
-	log := logf.FromContext(ctx)
-
-	updatedStatus, _ := json.Marshal(r.status)
-
-	fullError := fmt.Errorf("%s: %w", message, err)
-	log.Error(fullError, "RDS operation failed")
-
-	// Check if this is a transient error that should be retried
-	if isTransientError(err) {
-		return &controller.OperationResult{
-			UpdatedStatus: updatedStatus,
-			Success:       false,
-		}, fullError // Return error to trigger retry
-	}
-
-	// Permanent error - don't retry
-	return &controller.OperationResult{
-		UpdatedStatus:  updatedStatus,
-		Success:        false,
-		OperationError: fullError,
-	}, nil
-}
-
 // updateStatus updates RdsStatus fields from AWS DBInstance data
 // This eliminates repetitive field-by-field copying across all RDS operations
 func (r *RdsOperations) updateStatus(instance *types.DBInstance) {
@@ -221,7 +178,7 @@ func isInstanceAlreadyBeingDeletedError(err error) bool {
 
 // isTransientError determines if an error is transient and should be retried
 // Uses AWS SDK's built-in error classification instead of custom logic
-func isTransientError(err error) bool {
+func isTransientError(err error, handlerStatus json.RawMessage) bool {
 	if err == nil {
 		return false
 	}

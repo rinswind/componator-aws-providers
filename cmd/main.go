@@ -18,6 +18,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/client-go/dynamic"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -203,14 +204,18 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Initialize Manifest controller with manager
-	// The controller extracts dynamic client and REST mapper for applying arbitrary resource types
-	manifestController, err := manifest.NewComponentReconciler(mgr)
+	// Initialize Manifest controller with dynamic client and REST mapper
+	// The dynamic client enables applying arbitrary resource types
+	// The REST mapper enables GVK to GVR conversion
+	cfg := mgr.GetConfig()
+	dynamicInterface, err := dynamic.NewForConfig(cfg)
 	if err != nil {
-		setupLog.Error(err, "unable to initialize manifest controller")
+		setupLog.Error(err, "unable to create dynamic interface for manifest controller")
 		os.Exit(1)
 	}
-	if err := manifestController.SetupWithManager(mgr); err != nil {
+	restMapper := mgr.GetRESTMapper()
+
+	if err := manifest.NewComponentReconciler(dynamicInterface, restMapper).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "ManifestComponent")
 		os.Exit(1)
 	}

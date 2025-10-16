@@ -9,6 +9,7 @@ import (
 
 	deploymentsv1alpha1 "github.com/rinswind/deployment-operator/api/core/v1alpha1"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
+	"github.com/rinswind/deployment-operator/componentkit/util"
 	corev1 "k8s.io/api/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -37,7 +38,7 @@ func NewComponentReconciler(mgr ctrl.Manager) *ComponentReconciler {
 	config := controller.DefaultComponentReconcilerConfig("config-reader")
 
 	return &ComponentReconciler{
-		ComponentReconciler: controller.NewComponentReconciler(operationsFactory, config),
+		ComponentReconciler: controller.NewComponentReconciler(operationsFactory, util.IsTransientK8SError, config),
 		client:              mgr.GetClient(),
 	}
 }

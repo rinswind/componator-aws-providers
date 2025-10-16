@@ -5,6 +5,7 @@ package helm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -36,7 +37,11 @@ func (h *HelmOperations) Delete(ctx context.Context) (*controller.OperationResul
 		// Release doesn't exist, which is fine for cleanup
 		log.Info("Release not found, cleanup already complete", "releaseName", releaseName)
 
-		return h.successResult()
+		updatedStatus, _ := json.Marshal(h.status)
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       true,
+		}, nil
 	}
 
 	// Create uninstall action
@@ -47,7 +52,7 @@ func (h *HelmOperations) Delete(ctx context.Context) (*controller.OperationResul
 	// Uninstall the release
 	res, err := uninstallAction.Run(releaseName)
 	if err != nil {
-		return h.errorResult(fmt.Errorf("failed to uninstall helm release %s: %w", releaseName, err))
+		return nil, fmt.Errorf("failed to uninstall helm release %s: %w", releaseName, err)
 	}
 
 	log.Info("Successfully uninstalled helm release", "info", res.Info)
@@ -60,7 +65,11 @@ func (h *HelmOperations) Delete(ctx context.Context) (*controller.OperationResul
 		}
 	}
 
-	return h.successResult()
+	updatedStatus, _ := json.Marshal(h.status)
+	return &controller.OperationResult{
+		UpdatedStatus: updatedStatus,
+		Success:       true,
+	}, nil
 }
 
 // checkDeletion verifies if a Helm release and all its resources have been deleted using pre-parsed configuration
@@ -74,9 +83,13 @@ func (h *HelmOperations) CheckDeletion(ctx context.Context) (*controller.Operati
 		// If release is gone, deletion is complete
 		if errors.Is(err, driver.ErrReleaseNotFound) {
 			log.Info("Release no longer exists, deletion complete")
-			return h.successResult()
+			updatedStatus, _ := json.Marshal(h.status)
+			return &controller.OperationResult{
+				UpdatedStatus: updatedStatus,
+				Success:       true,
+			}, nil
 		}
-		return h.errorResult(fmt.Errorf("failed to check release status during deletion: %w", err))
+		return nil, fmt.Errorf("failed to check release status during deletion: %w", err)
 	}
 
 	// Release still exists - check if its resources are gone
@@ -84,18 +97,20 @@ func (h *HelmOperations) CheckDeletion(ctx context.Context) (*controller.Operati
 
 	resourceList, err := h.gatherHelmReleaseResources(ctx, rel)
 	if err != nil {
-		return h.errorResult(fmt.Errorf("failed to gather resources for deletion check: %w", err))
+		return nil, fmt.Errorf("failed to gather resources for deletion check: %w", err)
 	}
 
 	// Check if all resources from manifest are deleted
 	allDeleted, err := checkResourcesDeleted(ctx, resourceList)
 	if err != nil {
-		return h.errorResult(fmt.Errorf("failed to check resource deletion status: %w", err))
+		return nil, fmt.Errorf("failed to check resource deletion status: %w", err)
 	}
+
+	updatedStatus, _ := json.Marshal(h.status)
 
 	if !allDeleted {
 		log.Info("Some release resources still exist, deletion in progress")
-		return h.pendingResult()
+		return &controller.OperationResult{UpdatedStatus: updatedStatus, Success: false}, nil
 	}
 
 	log.Info("All release resources deleted")
@@ -103,21 +118,24 @@ func (h *HelmOperations) CheckDeletion(ctx context.Context) (*controller.Operati
 	// Are we managing the namespace too?
 	if !*h.config.ManageNamespace {
 		log.Info("Deletion complete")
-		return h.successResult()
+		return &controller.OperationResult{UpdatedStatus: updatedStatus, Success: true}, nil
 	}
 
 	exists, err := h.namespaceExists(ctx)
 	if err != nil {
-		return h.errorResult(fmt.Errorf("failed to check namespace status: %w", err))
+		return nil, fmt.Errorf("failed to check namespace status: %w", err)
 	}
 
 	if exists {
 		log.Info("Managed namespace still exists, deletion in progress")
-		return h.pendingResult()
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       false,
+		}, nil
 	}
 
 	log.Info("Deletion complete")
-	return h.successResult()
+	return &controller.OperationResult{UpdatedStatus: updatedStatus, Success: true}, nil
 }
 
 // checkResourcesDeleted performs non-blocking deletion checks on Kubernetes resources

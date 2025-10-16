@@ -5,6 +5,7 @@ package rds
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/service/rds"
@@ -38,16 +39,24 @@ func (r *RdsOperations) Delete(ctx context.Context) (*controller.OperationResult
 	if err != nil {
 		if isInstanceNotFoundError(err) {
 			log.Info("RDS instance already deleted")
-			return r.successResult()
+			updatedStatus, _ := json.Marshal(r.status)
+			return &controller.OperationResult{
+				UpdatedStatus: updatedStatus,
+				Success:       true,
+			}, nil
 		}
 
 		// Check if instance is already being deleted
 		if isInstanceAlreadyBeingDeletedError(err) {
 			log.Info("RDS instance is already being deleted, proceeding to monitor deletion")
-			return r.successResult()
+			updatedStatus, _ := json.Marshal(r.status)
+			return &controller.OperationResult{
+				UpdatedStatus: updatedStatus,
+				Success:       true,
+			}, nil
 		}
 
-		return r.errorResult(ctx, "delete RDS instance call failed", err)
+		return nil, fmt.Errorf("delete RDS instance call failed: %w", err)
 	}
 
 	log.Info("RDS instance deletion initiated successfully")
@@ -55,7 +64,11 @@ func (r *RdsOperations) Delete(ctx context.Context) (*controller.OperationResult
 	// Update status with AWS response data
 	r.updateStatus(result.DBInstance)
 
-	return r.successResult() // Don't block on deletion errors - best effort cleanup
+	updatedStatus, _ := json.Marshal(r.status)
+	return &controller.OperationResult{
+		UpdatedStatus: updatedStatus,
+		Success:       true,
+	}, nil // Don't block on deletion errors - best effort cleanup
 }
 
 // CheckDeletion verifies the current deletion status using pre-parsed configuration
@@ -70,12 +83,16 @@ func (r *RdsOperations) CheckDeletion(ctx context.Context) (*controller.Operatio
 	// Query RDS instance existence
 	instance, err := r.getInstanceData(ctx, instanceID)
 	if err != nil {
-		return r.errorResult(ctx, "failed to describe RDS instance during deletion check", err)
+		return nil, fmt.Errorf("failed to describe RDS instance during deletion check: %w", err)
 	}
 
 	if instance == nil {
 		log.Info("RDS instance successfully deleted")
-		return r.successResult()
+		updatedStatus, _ := json.Marshal(r.status)
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       true,
+		}, nil
 	}
 	status := stringValue(instance.DBInstanceStatus)
 
@@ -86,22 +103,32 @@ func (r *RdsOperations) CheckDeletion(ctx context.Context) (*controller.Operatio
 
 	log.Info("RDS instance still exists, checking deletion status")
 
+	updatedStatus, _ := json.Marshal(r.status)
 	switch status {
 	case "deleting":
 		// Still deleting - continue waiting
 		log.Info("RDS instance deletion in progress")
-		return r.pendingResult()
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       false,
+		}, nil
 
 	case "failed":
 		// Deletion failed, but don't block cleanup
 		log.Error(
 			fmt.Errorf("RDS instance deletion failed"),
 			"RDS instance deletion failed, but allowing cleanup to continue")
-		return r.successResult()
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       true,
+		}, nil
 
 	default:
 		// Instance still exists in some other state
 		log.Info("RDS instance in unexpected state during deletion, continuing to wait", "status", status)
-		return r.pendingResult()
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       false,
+		}, nil
 	}
 }

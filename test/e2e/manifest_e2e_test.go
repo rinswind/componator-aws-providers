@@ -32,6 +32,7 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -90,9 +91,10 @@ var _ = Describe("Manifest Handler E2E", Ordered, func() {
 		Expect(err).NotTo(HaveOccurred(), "Failed to create controller manager")
 
 		By("registering Manifest controller")
-		manifestReconciler, err := manifestcontroller.NewComponentReconciler(manifestMgr)
-		Expect(err).NotTo(HaveOccurred(), "Failed to create Manifest controller")
+		dynamicClient, err := dynamic.NewForConfig(config)
+		Expect(err).NotTo(HaveOccurred(), "Failed to create dynamic client")
 
+		manifestReconciler := manifestcontroller.NewComponentReconciler(dynamicClient, manifestMgr.GetRESTMapper())
 		err = manifestReconciler.SetupWithManager(manifestMgr)
 		Expect(err).NotTo(HaveOccurred(), "Failed to setup Manifest controller")
 

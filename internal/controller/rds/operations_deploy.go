@@ -5,6 +5,7 @@ package rds
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/service/rds"
@@ -24,7 +25,7 @@ func (r *RdsOperations) Deploy(ctx context.Context) (*controller.OperationResult
 	// Check if the instance exists
 	instance, err := r.getInstanceData(ctx, instanceID)
 	if err != nil {
-		return r.errorResult(ctx, "failed to check RDS instance existence", err)
+		return nil, fmt.Errorf("failed to check RDS instance existence: %w", err)
 	}
 
 	if instance == nil {
@@ -48,12 +49,12 @@ func (r *RdsOperations) CheckDeployment(ctx context.Context) (*controller.Operat
 	// Query RDS instance status
 	instance, err := r.getInstanceData(ctx, instanceID)
 	if err != nil {
-		return r.errorResult(ctx, "failed to describe RDS instance", err)
+		return nil, fmt.Errorf("failed to describe RDS instance: %w", err)
 	}
 
 	if instance == nil {
 		notFoundErr := fmt.Errorf("RDS instance %s not found during deployment check", instanceID)
-		return r.errorResult(ctx, "instance not found", notFoundErr)
+		return nil, fmt.Errorf("instance not found: %w", notFoundErr)
 	}
 
 	// Update status with current instance information
@@ -68,22 +69,34 @@ func (r *RdsOperations) CheckDeployment(ctx context.Context) (*controller.Operat
 			"endpoint", r.status.Endpoint,
 			"port", r.status.Port)
 
-		return r.successResult()
+		updatedStatus, _ := json.Marshal(r.status)
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       true,
+		}, nil
 
 	case "creating", "backing-up", "modifying":
 		// Still in progress
 		log.Info("RDS instance deployment in progress")
-		return r.pendingResult()
+		updatedStatus, _ := json.Marshal(r.status)
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       false,
+		}, nil
 
 	case "failed", "incompatible-restore", "incompatible-network":
 		// Failed states
 		failureErr := fmt.Errorf("RDS instance deployment failed with status: %s", r.status.InstanceStatus)
-		return r.errorResult(ctx, "deployment failed", failureErr)
+		return nil, fmt.Errorf("deployment failed: %w", failureErr)
 
 	default:
 		// Unknown status - log and continue checking
 		log.Info("RDS instance in unknown status, continuing to monitor")
-		return r.pendingResult()
+		updatedStatus, _ := json.Marshal(r.status)
+		return &controller.OperationResult{
+			UpdatedStatus: updatedStatus,
+			Success:       false,
+		}, nil
 	}
 }
 
@@ -143,18 +156,22 @@ func (r *RdsOperations) createInstance(ctx context.Context) (*controller.Operati
 
 	result, err := r.rdsClient.CreateDBInstance(ctx, createInput)
 	if err != nil {
-		return r.errorResult(ctx, "failed to create RDS instance", err)
+		return nil, fmt.Errorf("failed to create RDS instance: %w", err)
 	}
 
 	// Update status with deployment information
 	r.updateStatus(result.DBInstance)
 
-	log.Info("RDS instance creation initiated successfully", "status", r.status.InstanceStatus)
+	log.Info("RDS instance create request submitted successfully")
 
-	return r.pendingResult() // Still creating, need to check status
+	updatedStatus, _ := json.Marshal(r.status)
+	return &controller.OperationResult{
+		UpdatedStatus: updatedStatus,
+		Success:       false,
+	}, nil // Still creating, need to check status
 }
 
-// modifyInstance handles RDS instance modification using pre-parsed configuration
+// modifyInstance handles RDS instance modification using pre-parsed configuration// modifyInstance handles RDS instance modification using pre-parsed configuration
 func (r *RdsOperations) modifyInstance(ctx context.Context) (*controller.OperationResult, error) {
 	config := r.config
 	instanceID := r.config.InstanceID
@@ -182,7 +199,7 @@ func (r *RdsOperations) modifyInstance(ctx context.Context) (*controller.Operati
 
 	result, err := r.rdsClient.ModifyDBInstance(ctx, input)
 	if err != nil {
-		return r.errorResult(ctx, "failed to modify RDS instance", err)
+		return nil, fmt.Errorf("failed to modify RDS instance: %w", err)
 	}
 
 	// Update status with modification information
@@ -190,5 +207,9 @@ func (r *RdsOperations) modifyInstance(ctx context.Context) (*controller.Operati
 
 	log.Info("RDS instance modification initiated successfully", "status", r.status.InstanceStatus)
 
-	return r.pendingResult() // Still modifying, need to check status
+	updatedStatus, _ := json.Marshal(r.status)
+	return &controller.OperationResult{
+		UpdatedStatus: updatedStatus,
+		Success:       false,
+	}, nil // Still modifying, need to check status
 }
