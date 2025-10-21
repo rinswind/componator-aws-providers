@@ -16,6 +16,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/rds"
 	"github.com/aws/aws-sdk-go-v2/service/rds/types"
+	rdstypes "github.com/rinswind/deployment-operator-handlers/types/rds"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
@@ -89,10 +90,10 @@ func (f *RdsOperationsFactory) NewOperations(ctx context.Context, config json.Ra
 // repeated configuration parsing by maintaining parsed configuration state.
 type RdsOperations struct {
 	// config holds the pre-parsed RDS configuration for this reconciliation loop
-	config *RdsConfig
+	config *rdstypes.RdsConfig
 
 	// status holds the pre-parsed RDS status for this reconciliation loop
-	status *RdsStatus
+	status *rdstypes.RdsStatus
 
 	// AWS SDK clients for RDS operations
 	rdsClient *rds.Client

@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/rinswind/deployment-operator-handlers/internal/controller/helm/sources"
+	helmtypes "github.com/rinswind/deployment-operator-handlers/types/helm"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	"helm.sh/helm/v3/pkg/action"
 	"helm.sh/helm/v3/pkg/cli"
@@ -95,8 +96,8 @@ func (f *HelmOperationsFactory) NewOperations(
 // This struct provides all Helm-specific deployment, upgrade, and deletion operations
 // with pre-parsed configuration maintained throughout the reconciliation loop.
 type HelmOperations struct {
-	config *HelmConfig
-	status *HelmStatus
+	config *helmtypes.HelmConfig
+	status *helmtypes.HelmStatus
 
 	actionConfig *action.Configuration
 	chartSource  sources.ChartSource // Polymorphic chart source (HTTP or OCI) with settings baked in

@@ -14,6 +14,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
+	iampolicytypes "github.com/rinswind/deployment-operator-handlers/types/iampolicy"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
@@ -87,10 +88,10 @@ func (f *IamPolicyOperationsFactory) NewOperations(
 // repeated configuration parsing by maintaining parsed configuration state.
 type IamPolicyOperations struct {
 	// config holds the pre-parsed IAM policy configuration for this reconciliation loop
-	config *IamPolicyConfig
+	config *iampolicytypes.IamPolicyConfig
 
 	// status holds the pre-parsed IAM policy status for this reconciliation loop
-	status *IamPolicyStatus
+	status *iampolicytypes.IamPolicyStatus
 
 	// AWS SDK clients for IAM operations
 	iamClient *iam.Client

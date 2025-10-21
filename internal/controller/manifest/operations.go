@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	manifesttypes "github.com/rinswind/deployment-operator-handlers/types/manifest"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -64,13 +65,13 @@ func (f *ManifestOperationsFactory) NewOperations(
 type ManifestOperations struct {
 	dynamicClient dynamic.Interface
 	mapper        meta.RESTMapper
-	config        *ManifestConfig
-	status        *ManifestStatus
+	config        *manifesttypes.ManifestConfig
+	status        *manifesttypes.ManifestStatus
 }
 
 // getResourceInterface returns a properly scoped dynamic.ResourceInterface for the given reference.
 // Handles both namespaced and cluster-scoped resources.
-func (m *ManifestOperations) getResourceInterface(ref ResourceReference) (dynamic.ResourceInterface, error) {
+func (m *ManifestOperations) getResourceInterface(ref manifesttypes.ResourceReference) (dynamic.ResourceInterface, error) {
 	// Parse GVK from reference
 	gv, err := schema.ParseGroupVersion(ref.APIVersion)
 	if err != nil {

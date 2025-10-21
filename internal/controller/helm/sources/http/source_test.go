@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	httptypes "github.com/rinswind/deployment-operator-handlers/types/helm/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"helm.sh/helm/v3/pkg/cli"
@@ -24,7 +25,7 @@ func TestFactory_CreateSource(t *testing.T) {
 		rawConfig   string
 		expectError bool
 		errorMsg    string
-		wantConfig  *Config
+		wantConfig  *httptypes.Config
 	}{
 		{
 			name: "valid http source configuration",
@@ -40,12 +41,12 @@ func TestFactory_CreateSource(t *testing.T) {
 				}
 			}`,
 			expectError: false,
-			wantConfig: &Config{
-				Repository: RepositoryConfig{
+			wantConfig: &httptypes.Config{
+				Repository: httptypes.RepositoryConfig{
 					URL:  "https://charts.example.com",
 					Name: "example",
 				},
-				Chart: ChartConfig{
+				Chart: httptypes.ChartConfig{
 					Name:    "mychart",
 					Version: "1.0.0",
 				},

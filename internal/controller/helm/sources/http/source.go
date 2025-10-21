@@ -11,6 +11,7 @@ import (
 	"fmt"
 
 	"github.com/rinswind/deployment-operator-handlers/internal/controller/helm/sources"
+	httptypes "github.com/rinswind/deployment-operator-handlers/types/helm/http"
 	"helm.sh/helm/v3/pkg/cli"
 )
 
@@ -45,7 +46,7 @@ func (f *Factory) Type() string {
 //	}
 func (f *Factory) CreateSource(ctx context.Context, rawConfig json.RawMessage, settings *cli.EnvSettings) (sources.ChartSource, error) {
 	// Parse source configuration (rawConfig is already the source section)
-	var config Config
+	var config httptypes.Config
 	if err := json.Unmarshal(rawConfig, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse HTTP source configuration: %w", err)
 	}
@@ -68,7 +69,7 @@ func (f *Factory) CreateSource(ctx context.Context, rawConfig json.RawMessage, s
 // All configuration is baked in at creation time, making it thread-safe.
 type HTTPSource struct {
 	httpRepo *CachingRepository // Singleton repository with index caching (thread-safe)
-	config   Config             // Immutable configuration (no pointer, value type)
+	config   httptypes.Config   // Immutable configuration (no pointer, value type)
 	settings *cli.EnvSettings   // Immutable settings (no mutation after creation)
 }
 

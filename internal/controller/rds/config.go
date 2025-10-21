@@ -12,80 +12,14 @@ import (
 	"encoding/json"
 	"fmt"
 
+	rdstypes "github.com/rinswind/deployment-operator-handlers/types/rds"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
 
-// RdsConfig represents the configuration structure for RDS components
-// that gets unmarshaled from Component.Spec.Config
-type RdsConfig struct {
-	// Instance Configuration - Required
-	InstanceID string `json:"instanceID"`
-
-	// Core Database Configuration
-	DatabaseEngine string `json:"databaseEngine"`
-	EngineVersion  string `json:"engineVersion"`
-	InstanceClass  string `json:"instanceClass"`
-	DatabaseName   string `json:"databaseName"`
-
-	// AWS Configuration
-	Region string `json:"region"`
-
-	// Storage Configuration
-	AllocatedStorage int32  `json:"allocatedStorage"`
-	StorageType      string `json:"storageType,omitempty"`
-	StorageEncrypted *bool  `json:"storageEncrypted,omitempty"`
-	KmsKeyId         string `json:"kmsKeyId,omitempty"`
-
-	// Database Credentials
-	MasterUsername           string `json:"masterUsername"`
-	ManageMasterUserPassword *bool  `json:"manageMasterUserPassword,omitempty"`
-	MasterUserSecretKmsKeyId string `json:"masterUserSecretKmsKeyId,omitempty"`
-
-	// Networking Configuration
-	VpcSecurityGroupIds []string `json:"vpcSecurityGroupIds,omitempty"`
-	SubnetGroupName     string   `json:"subnetGroupName,omitempty"`
-	PubliclyAccessible  *bool    `json:"publiclyAccessible,omitempty"`
-	Port                *int32   `json:"port,omitempty"`
-
-	// Backup Configuration
-	BackupRetentionPeriod *int32 `json:"backupRetentionPeriod,omitempty"`
-	PreferredBackupWindow string `json:"preferredBackupWindow,omitempty"`
-
-	// Maintenance Configuration
-	PreferredMaintenanceWindow string `json:"preferredMaintenanceWindow,omitempty"`
-	AutoMinorVersionUpgrade    *bool  `json:"autoMinorVersionUpgrade,omitempty"`
-
-	// Performance Configuration
-	MultiAZ                    *bool  `json:"multiAZ,omitempty"`
-	PerformanceInsightsEnabled *bool  `json:"performanceInsightsEnabled,omitempty"`
-	MonitoringInterval         *int32 `json:"monitoringInterval,omitempty"`
-
-	// Deletion Protection
-	DeletionProtection        *bool  `json:"deletionProtection,omitempty"`
-	SkipFinalSnapshot         *bool  `json:"skipFinalSnapshot,omitempty"`
-	FinalDBSnapshotIdentifier string `json:"finalDBSnapshotIdentifier,omitempty"`
-}
-
-// RdsStatus contains handler-specific status data for RDS deployments.
-// This data is persisted across reconciliation loops in Component.Status.ProviderStatus.
-type RdsStatus struct {
-	// Instance identification and state
-	InstanceStatus string `json:"instanceStatus,omitempty"`
-	InstanceARN    string `json:"instanceARN,omitempty"`
-
-	// Network information
-	Endpoint         string `json:"endpoint,omitempty"`
-	Port             int32  `json:"port,omitempty"`
-	AvailabilityZone string `json:"availabilityZone,omitempty"`
-
-	// Credentials information
-	MasterUserSecretArn string `json:"masterUserSecretArn,omitempty"`
-}
-
 // resolveRdsConfig unmarshals Component.Spec.Config into RdsConfig struct
 // and applies sensible defaults for optional fields
-func resolveRdsConfig(ctx context.Context, rawConfig json.RawMessage) (*RdsConfig, error) {
-	var config RdsConfig
+func resolveRdsConfig(ctx context.Context, rawConfig json.RawMessage) (*rdstypes.RdsConfig, error) {
+	var config rdstypes.RdsConfig
 	if err := json.Unmarshal(rawConfig, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse rds config: %w", err)
 	}
@@ -111,8 +45,8 @@ func resolveRdsConfig(ctx context.Context, rawConfig json.RawMessage) (*RdsConfi
 	return &config, nil
 }
 
-func resolveRdsStatus(ctx context.Context, rawStatus json.RawMessage) (*RdsStatus, error) {
-	status := &RdsStatus{}
+func resolveRdsStatus(ctx context.Context, rawStatus json.RawMessage) (*rdstypes.RdsStatus, error) {
+	status := &rdstypes.RdsStatus{}
 	if len(rawStatus) == 0 {
 		logf.FromContext(ctx).V(1).Info("No existing rds status found, starting with empty status")
 		return status, nil
@@ -126,7 +60,7 @@ func resolveRdsStatus(ctx context.Context, rawStatus json.RawMessage) (*RdsStatu
 }
 
 // applyRdsConfigDefaults sets sensible defaults for optional RDS configuration fields
-func applyRdsConfigDefaults(config *RdsConfig) error {
+func applyRdsConfigDefaults(config *rdstypes.RdsConfig) error {
 	// Validate required credentials fields
 	if config.MasterUsername == "" {
 		return fmt.Errorf("masterUsername is required and cannot be empty")

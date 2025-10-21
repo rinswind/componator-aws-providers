@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	configreadertypes "github.com/rinswind/deployment-operator-handlers/types/configreader"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -22,7 +23,7 @@ func (o *ConfigReaderOperations) Deploy(ctx context.Context) (*controller.Action
 	log := logf.FromContext(ctx)
 
 	// Reset status to start fresh
-	o.status = make(ConfigReaderStatus)
+	o.status = make(configreadertypes.ConfigReaderStatus)
 
 	// Process each ConfigMap source
 	for _, source := range o.config.Sources {

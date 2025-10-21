@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	iampolicytypes "github.com/rinswind/deployment-operator-handlers/types/iampolicy"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -125,9 +126,9 @@ func TestResolveIamPolicyStatus(t *testing.T) {
 
 func TestApplyIamPolicyConfigDefaults(t *testing.T) {
 	t.Run("applies default path", func(t *testing.T) {
-		config := &IamPolicyConfig{
+		config := &iampolicytypes.IamPolicyConfig{
 			PolicyName:     "test-policy",
-			PolicyDocument: "{}",
+			PolicyDocument: "{\"Version\": \"2012-10-17\"}",
 		}
 
 		err := applyIamPolicyConfigDefaults(config)
@@ -136,7 +137,7 @@ func TestApplyIamPolicyConfigDefaults(t *testing.T) {
 	})
 
 	t.Run("preserves existing path", func(t *testing.T) {
-		config := &IamPolicyConfig{
+		config := &iampolicytypes.IamPolicyConfig{
 			PolicyName:     "test-policy",
 			PolicyDocument: "{}",
 			Path:           "/custom/",

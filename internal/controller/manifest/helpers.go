@@ -6,6 +6,7 @@ package manifest
 import (
 	"fmt"
 
+	manifesttypes "github.com/rinswind/deployment-operator-handlers/types/manifest"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -28,7 +29,7 @@ func deleteOptions() metav1.DeleteOptions {
 }
 
 // resourceErrorf creates a formatted error message for a specific resource reference.
-func resourceErrorf(ref ResourceReference, format string, args ...interface{}) error {
+func resourceErrorf(ref manifesttypes.ResourceReference, format string, args ...interface{}) error {
 	// Prepend resource identification to the message
 	msg := fmt.Sprintf(format, args...)
 	if ref.Namespace != "" {

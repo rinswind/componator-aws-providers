@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
+	configreadertypes "github.com/rinswind/deployment-operator-handlers/types/configreader"
 	deploymentsv1alpha1 "github.com/rinswind/deployment-operator/api/core/v1alpha1"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	corev1 "k8s.io/api/core/v1"
@@ -108,7 +109,7 @@ func (r *ComponentReconciler) componentReferencesConfigMap(
 	component *deploymentsv1alpha1.Component, configMapNamespace, configMapName string) bool {
 
 	// Parse config to check sources
-	var config ConfigReaderConfig
+	var config configreadertypes.ConfigReaderConfig
 	if err := json.Unmarshal(component.Spec.Config.Raw, &config); err != nil {
 		// Skip components with invalid config (they'll fail separately)
 		return false

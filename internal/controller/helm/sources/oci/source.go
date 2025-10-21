@@ -16,6 +16,7 @@ import (
 
 	"github.com/rinswind/deployment-operator-handlers/internal/controller/helm/sources"
 	"github.com/rinswind/deployment-operator-handlers/internal/controller/helm/sources/filelock"
+	ocitypes "github.com/rinswind/deployment-operator-handlers/types/helm/oci"
 	"helm.sh/helm/v3/pkg/cli"
 	"helm.sh/helm/v3/pkg/downloader"
 	"helm.sh/helm/v3/pkg/getter"
@@ -70,7 +71,7 @@ func (f *Factory) Type() string {
 //	}
 func (f *Factory) CreateSource(ctx context.Context, rawConfig json.RawMessage, settings *cli.EnvSettings) (sources.ChartSource, error) {
 	// Parse source configuration (rawConfig is already the source section)
-	var config Config
+	var config ocitypes.Config
 	if err := json.Unmarshal(rawConfig, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse OCI source configuration: %w", err)
 	}
@@ -97,7 +98,7 @@ type OCISource struct {
 	k8sClient       client.Client    // Kubernetes client for secret resolution (thread-safe)
 	repositoryCache string           // Path to Helm repository cache directory
 	lockTimeout     time.Duration    // Timeout for file locks
-	config          Config           // Immutable configuration (no pointer, value type)
+	config          ocitypes.Config  // Immutable configuration (no pointer, value type)
 	settings        *cli.EnvSettings // Immutable settings (no mutation after creation)
 }
 

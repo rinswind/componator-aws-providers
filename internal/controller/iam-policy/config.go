@@ -12,48 +12,14 @@ import (
 	"encoding/json"
 	"fmt"
 
+	iampolicytypes "github.com/rinswind/deployment-operator-handlers/types/iampolicy"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
 
-// IamPolicyConfig represents the configuration structure for IAM policy components
-// that gets unmarshaled from Component.Spec.Config
-type IamPolicyConfig struct {
-	// PolicyName is the name of the IAM policy to create/update
-	PolicyName string `json:"policyName"`
-
-	// PolicyDocument is the JSON policy document following AWS IAM policy syntax
-	PolicyDocument string `json:"policyDocument"`
-
-	// Description is an optional description for the policy
-	Description string `json:"description,omitempty"`
-
-	// Path is the path for the policy (defaults to "/")
-	Path string `json:"path,omitempty"`
-
-	// Tags are optional key-value pairs to tag the IAM policy
-	Tags map[string]string `json:"tags,omitempty"`
-}
-
-// IamPolicyStatus contains handler-specific status data for IAM policy deployments.
-// This data is persisted across reconciliation loops in Component.Status.ProviderStatus.
-type IamPolicyStatus struct {
-	// PolicyArn is the AWS ARN of the created IAM policy
-	PolicyArn string `json:"policyArn,omitempty"`
-
-	// PolicyId is the AWS-assigned unique identifier for the policy
-	PolicyId string `json:"policyId,omitempty"`
-
-	// PolicyName is the name of the policy as created in AWS
-	PolicyName string `json:"policyName,omitempty"`
-
-	// CurrentVersionId is the version ID of the current default policy version
-	CurrentVersionId string `json:"currentVersionId,omitempty"`
-}
-
 // resolveIamPolicyConfig unmarshals Component.Spec.Config into IamPolicyConfig struct
 // and applies sensible defaults for optional fields
-func resolveIamPolicyConfig(ctx context.Context, rawConfig json.RawMessage) (*IamPolicyConfig, error) {
-	var config IamPolicyConfig
+func resolveIamPolicyConfig(ctx context.Context, rawConfig json.RawMessage) (*iampolicytypes.IamPolicyConfig, error) {
+	var config iampolicytypes.IamPolicyConfig
 	if err := json.Unmarshal(rawConfig, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse iam-policy config: %w", err)
 	}
@@ -87,8 +53,8 @@ func resolveIamPolicyConfig(ctx context.Context, rawConfig json.RawMessage) (*Ia
 }
 
 // resolveIamPolicyStatus unmarshals existing handler status or returns empty status
-func resolveIamPolicyStatus(ctx context.Context, rawStatus json.RawMessage) (*IamPolicyStatus, error) {
-	status := &IamPolicyStatus{}
+func resolveIamPolicyStatus(ctx context.Context, rawStatus json.RawMessage) (*iampolicytypes.IamPolicyStatus, error) {
+	status := &iampolicytypes.IamPolicyStatus{}
 	if len(rawStatus) == 0 {
 		logf.FromContext(ctx).V(1).Info("No existing iam-policy status found, starting with empty status")
 		return status, nil
@@ -102,7 +68,7 @@ func resolveIamPolicyStatus(ctx context.Context, rawStatus json.RawMessage) (*Ia
 }
 
 // applyIamPolicyConfigDefaults sets sensible defaults for optional IAM policy configuration fields
-func applyIamPolicyConfigDefaults(config *IamPolicyConfig) error {
+func applyIamPolicyConfigDefaults(config *iampolicytypes.IamPolicyConfig) error {
 	// Default path to root if not specified
 	if config.Path == "" {
 		config.Path = "/"

@@ -9,6 +9,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	configreadertypes "github.com/rinswind/deployment-operator-handlers/types/configreader"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -46,12 +47,12 @@ var _ = Describe("Operations Integration", func() {
 			Expect(fakeClient.Create(ctx, configMap)).To(Succeed())
 
 			// Setup operations
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "test-config",
 						Namespace: "default",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "key1"},
 						},
 					},
@@ -59,7 +60,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -86,12 +87,12 @@ var _ = Describe("Operations Integration", func() {
 			Expect(fakeClient.Create(ctx, configMap)).To(Succeed())
 
 			// Setup operations with renaming
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "test-config",
 						Namespace: "default",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "longKeyName", As: "short"},
 						},
 					},
@@ -99,7 +100,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -136,12 +137,12 @@ var _ = Describe("Operations Integration", func() {
 			Expect(fakeClient.Create(ctx, configMap2)).To(Succeed())
 
 			// Setup operations
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "config1",
 						Namespace: "ns1",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "key1"},
 							{Key: "key2", As: "renamed2"},
 						},
@@ -149,7 +150,7 @@ var _ = Describe("Operations Integration", func() {
 					{
 						Name:      "config2",
 						Namespace: "ns2",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "key3"},
 						},
 					},
@@ -157,7 +158,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -173,12 +174,12 @@ var _ = Describe("Operations Integration", func() {
 
 		It("should fail when ConfigMap does not exist", func() {
 			// Setup operations without creating ConfigMap
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "nonexistent",
 						Namespace: "default",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "key1"},
 						},
 					},
@@ -186,7 +187,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -212,12 +213,12 @@ var _ = Describe("Operations Integration", func() {
 			Expect(fakeClient.Create(ctx, configMap)).To(Succeed())
 
 			// Setup operations
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "test-config",
 						Namespace: "default",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "missingKey"},
 						},
 					},
@@ -225,7 +226,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -252,12 +253,12 @@ var _ = Describe("Operations Integration", func() {
 			Expect(fakeClient.Create(ctx, configMap)).To(Succeed())
 
 			// Setup operations
-			config := &ConfigReaderConfig{
-				Sources: []ConfigMapSource{
+			config := &configreadertypes.ConfigReaderConfig{
+				Sources: []configreadertypes.ConfigMapSource{
 					{
 						Name:      "test-config",
 						Namespace: "default",
-						Exports: []ExportMapping{
+						Exports: []configreadertypes.ExportMapping{
 							{Key: "key1"},
 							{Key: "key2"},
 						},
@@ -266,7 +267,7 @@ var _ = Describe("Operations Integration", func() {
 			}
 			operations = &ConfigReaderOperations{
 				config:    config,
-				status:    make(ConfigReaderStatus),
+				status:    make(configreadertypes.ConfigReaderStatus),
 				apiReader: fakeClient,
 			}
 
@@ -276,7 +277,7 @@ var _ = Describe("Operations Integration", func() {
 			Expect(result.PermanentFailure).NotTo(HaveOccurred())
 
 			// Verify JSON serialization
-			var deserializedStatus ConfigReaderStatus
+			var deserializedStatus configreadertypes.ConfigReaderStatus
 			Expect(json.Unmarshal(result.UpdatedStatus, &deserializedStatus)).To(Succeed())
 			Expect(deserializedStatus["key1"]).To(Equal("value1"))
 			Expect(deserializedStatus["key2"]).To(Equal("value2"))
@@ -286,8 +287,8 @@ var _ = Describe("Operations Integration", func() {
 	Describe("CheckDeployment", func() {
 		It("should return success immediately", func() {
 			operations = &ConfigReaderOperations{
-				config: &ConfigReaderConfig{},
-				status: make(ConfigReaderStatus),
+				config: &configreadertypes.ConfigReaderConfig{},
+				status: make(configreadertypes.ConfigReaderStatus),
 			}
 
 			result, err := operations.CheckDeployment(ctx)
@@ -299,8 +300,8 @@ var _ = Describe("Operations Integration", func() {
 	Describe("Delete", func() {
 		It("should return success immediately", func() {
 			operations = &ConfigReaderOperations{
-				config: &ConfigReaderConfig{},
-				status: make(ConfigReaderStatus),
+				config: &configreadertypes.ConfigReaderConfig{},
+				status: make(configreadertypes.ConfigReaderStatus),
 			}
 
 			result, err := operations.Delete(ctx)
@@ -312,8 +313,8 @@ var _ = Describe("Operations Integration", func() {
 	Describe("CheckDeletion", func() {
 		It("should return success immediately", func() {
 			operations = &ConfigReaderOperations{
-				config: &ConfigReaderConfig{},
-				status: make(ConfigReaderStatus),
+				config: &configreadertypes.ConfigReaderConfig{},
+				status: make(configreadertypes.ConfigReaderStatus),
 			}
 
 			result, err := operations.CheckDeletion(ctx)

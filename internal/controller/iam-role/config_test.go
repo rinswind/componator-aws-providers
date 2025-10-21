@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	iamroletypes "github.com/rinswind/deployment-operator-handlers/types/iamrole"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -74,7 +75,7 @@ func TestResolveIamRoleConfig(t *testing.T) {
 
 func TestApplyIamRoleConfigDefaults(t *testing.T) {
 	t.Run("apply path default", func(t *testing.T) {
-		config := &IamRoleConfig{
+		config := &iamroletypes.IamRoleConfig{
 			RoleName: "test",
 		}
 
@@ -84,7 +85,7 @@ func TestApplyIamRoleConfigDefaults(t *testing.T) {
 	})
 
 	t.Run("apply maxSessionDuration default", func(t *testing.T) {
-		config := &IamRoleConfig{
+		config := &iamroletypes.IamRoleConfig{
 			RoleName: "test",
 		}
 
@@ -94,7 +95,7 @@ func TestApplyIamRoleConfigDefaults(t *testing.T) {
 	})
 
 	t.Run("preserve existing values", func(t *testing.T) {
-		config := &IamRoleConfig{
+		config := &iamroletypes.IamRoleConfig{
 			RoleName:           "test",
 			Path:               "/custom/",
 			MaxSessionDuration: 7200,

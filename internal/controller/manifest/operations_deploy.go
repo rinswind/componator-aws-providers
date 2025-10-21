@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	manifesttypes "github.com/rinswind/deployment-operator-handlers/types/manifest"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/status"
@@ -24,7 +25,7 @@ func (m *ManifestOperations) Deploy(ctx context.Context) (*controller.ActionResu
 	log.Info("Deploying manifests")
 
 	// Clear previous applied resources list (if re-deploying)
-	m.status.AppliedResources = make([]ResourceReference, 0, len(m.config.Manifests))
+	m.status.AppliedResources = make([]manifesttypes.ResourceReference, 0, len(m.config.Manifests))
 
 	// Apply each manifest
 	for i, manifestMap := range m.config.Manifests {
@@ -61,7 +62,7 @@ func (m *ManifestOperations) Deploy(ctx context.Context) (*controller.ActionResu
 		}
 
 		// Record applied resource reference
-		m.status.AppliedResources = append(m.status.AppliedResources, ResourceReference{
+		m.status.AppliedResources = append(m.status.AppliedResources, manifesttypes.ResourceReference{
 			APIVersion: obj.GetAPIVersion(),
 			Kind:       obj.GetKind(),
 			Name:       obj.GetName(),

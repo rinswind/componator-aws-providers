@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	configreadertypes "github.com/rinswind/deployment-operator-handlers/types/configreader"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -51,7 +52,7 @@ func (f *ConfigReaderOperationsFactory) NewOperations(
 
 // ConfigReaderOperations implements the ComponentOperations interface for config-reader components.
 type ConfigReaderOperations struct {
-	config    *ConfigReaderConfig
-	status    ConfigReaderStatus
+	config    *configreadertypes.ConfigReaderConfig
+	status    configreadertypes.ConfigReaderStatus
 	apiReader client.Reader
 }

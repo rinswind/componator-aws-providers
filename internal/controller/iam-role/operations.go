@@ -14,6 +14,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
+	iamroletypes "github.com/rinswind/deployment-operator-handlers/types/iamrole"
 	"github.com/rinswind/deployment-operator/componentkit/controller"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
@@ -88,10 +89,10 @@ func (f *IamRoleOperationsFactory) NewOperations(
 // repeated configuration parsing by maintaining parsed configuration state.
 type IamRoleOperations struct {
 	// config holds the pre-parsed IAM role configuration for this reconciliation loop
-	config *IamRoleConfig
+	config *iamroletypes.IamRoleConfig
 
 	// status holds the pre-parsed IAM role status for this reconciliation loop
-	status *IamRoleStatus
+	status *iamroletypes.IamRoleStatus
 
 	// AWS SDK clients for IAM operations
 	iamClient *iam.Client
