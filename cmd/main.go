@@ -177,7 +177,7 @@ func main() {
 		"spec.handler",
 		func(obj client.Object) []string {
 			component := obj.(*corev1alpha1.Component)
-			return []string{component.Spec.Type}
+			return []string{component.Spec.ProviderType}
 		},
 	); err != nil {
 		setupLog.Error(err, "unable to setup field indexer for Components")
